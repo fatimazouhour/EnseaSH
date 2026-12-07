@@ -12,7 +12,7 @@
 #define PROMPT "enseash % "
 #define BUFSIZE 128
 
-static void print_wlcm(void)
+static void print_wlcm(void) 
 {
     write(STDOUT_FILENO, WELCOME_MSG, sizeof(WELCOME_MSG) - 1);
 }
@@ -39,15 +39,15 @@ int main()
     pid_t pid;
     int status;
 
-    print_wlcm();
+    print_wlcm(); //print the welcome message
 
-    while (1)
+    while (1) //infinite loop to read commands from the user
     {
         print_prompt();
 
         ret = read(STDIN_FILENO, buffer, BUFSIZE - 1);
 
-        if (ret == 0)
+        if (ret == 0) //check if the user pressed Ctrl+D
         {
             write(STDOUT_FILENO, NEW_LINE , sizeof(NEW_LINE)-1);
             break;
@@ -57,13 +57,13 @@ int main()
             break;
         }
 
-        if (buffer[ret - 1] == '\n')
+        if (buffer[ret - 1] == '\n') //replace the newline character with a null terminator
         {
             buffer[ret - 1] = '\0';
         }
         else
         {
-            buffer[ret] = '\0';
+            buffer[ret] = '\0'; //add a null terminator at the end of the buffer
         }
 
         if (buffer[0] == '\0')
@@ -75,16 +75,16 @@ int main()
             break;
         }
 
-        pid = fork();
+        pid = fork(); //create a new process to execute the command entered by the user
 
-        if (pid == -1)
+        if (pid == -1) //check if the fork failed
         {
             perror("fork");
         }
-        else if (pid == 0)
+        else if (pid == 0) //child process
         {
-            execlp(buffer, buffer, (char *)NULL);
-            perror("execlp");
+            execlp(buffer, buffer, (char *)NULL); //execute the command entered by the user
+            perror("execlp"); //if the command is not found, print an error message
             exit(EXIT_FAILURE);
         }
         else
@@ -92,6 +92,6 @@ int main()
             wait(&status);
         }
     }
-    print_bye();
+    print_bye(); //print the goodbye message
     return 0;
 }
