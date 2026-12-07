@@ -50,3 +50,31 @@ Input reading and display:
 After installing `fortune` with `sudo apt install fortune-mod fortunes`, the command displays a quotation and returns to the prompt.
 
 ![Fortune test](screenshots/q2_fortune_test.png)
+
+
+## Question 3 — Exit with `exit` or Ctrl+D
+ 
+File: `exit_q3.c`
+ 
+- **`exit` command:** after reading the line, `is_exit()` compares it with `"exit"` using `strncmp()`. We pass `sizeof(EXIT_COMMAND)`, which includes the final `\0`, so only the exact word `exit` matches (`exitfoo` does not). The loop then stops with `break`.
+- **Ctrl+D:** Ctrl+D does not send a character; it signals the end of input. `read()` then returns `0`. We print a new line (the cursor is still after the prompt) and leave the loop.
+- **Read error:** if `read()` returns a negative value, `perror()` displays the error and the shell stops.
+- **Goodbye message:** both ways out lead to the same place after the loop, where `print_bye()` displays `Bye bye...` once.
+ 
+```bash
+gcc -Wall -Wextra exit_q3.c -o enseash
+./enseash
+```
+ 
+### Tests
+ 
+Typing `exit` ends the shell and returns to bash:
+ 
+![Exit command test](screenshots/q3_exit.png)
+ 
+Pressing Ctrl+D at the prompt has the same effect:
+ 
+![Ctrl+D test](screenshots/q3_ctrl_d.png)
+ 
+**Difficulty met:** in a first version, `== 0` was written inside the parentheses of `strncmp(...)`. The length passed was then `0`, so `strncmp` compared nothing and `exit` was never recognised. Moving the parenthesis fixed it.
+ 
