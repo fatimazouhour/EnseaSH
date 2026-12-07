@@ -1,2 +1,8 @@
 #course material 
+*
+!*.*
+!*/
+!Makefile
 *.pdf
+*.o
+.vscode/
