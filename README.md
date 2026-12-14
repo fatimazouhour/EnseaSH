@@ -78,3 +78,32 @@ Pressing Ctrl+D at the prompt has the same effect:
  
 **Difficulty met:** in a first version, `== 0` was written inside the parentheses of `strncmp(...)`. The length passed was then `0`, so `strncmp` compared nothing and `exit` was never recognised. Moving the parenthesis fixed it.
  
+
+## Question 4 — Exit status and signals
+
+File: `status_q4.c`
+
+We use `wait(&status)` to retrieve the child's termination status. `WIFEXITED()` and `WEXITSTATUS()` detect a normal exit and retrieve its code. `WIFSIGNALED()` and `WTERMSIG()` handle termination by a signal. We use `sprintf()` to format the prompt and `write()` to display it. `has_status` keeps the first prompt unchanged.
+
+```bash
+gcc -Wall status_q4.c -o enseash
+./enseash
+```
+
+### Tests
+
+First, we tested the exit code separately using `sprintf()` and `write()`.
+
+![Exit code test](screenshots/q4_status_test.png)
+
+Then, we integrated the code into the prompt: `true`, `ls` and `fortune` return 0, while `false` and an unknown command return 1.
+
+![Prompt test](screenshots/q4_prompt_test.png)
+
+We ran `cat` inside EnseaSH and used a second terminal to find its PID and send `SIGKILL` with `kill -SIGKILL 6843` (PID for this test).
+
+![Sending SIGKILL](screenshots/q4_kill_test.png)
+
+The shell displayed `[sign:9]` and returned to the prompt.
+
+![Signal test](screenshots/q4_signal_test.png)
