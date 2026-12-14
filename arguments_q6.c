@@ -4,6 +4,7 @@
 #include <sys/wait.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #define WELCOME_MSG "Welcome to ENSEA Tiny Shell.\nType 'exit' to quit.\n"
 #define BYE_MSG "Bye bye... \n"
@@ -12,6 +13,8 @@
 #define PROMPT "enseash % "
 #define BUFSIZE 128
 #define MAX_ARGS 64
+#define MS_PER_SECOND 1000L
+#define NS_PER_MS 1000000L
 
 
 
@@ -20,29 +23,28 @@ static void print_wlcm(void)
     write(STDOUT_FILENO, WELCOME_MSG, sizeof(WELCOME_MSG) - 1);
 }
 
-static void print_prompt(int status, int has_status)
+static void print_prompt(int status, int has_status, long elapsed_ms)
 {
     char message[BUFSIZE];
     int length;
 
-    if (has_status == 0) //no status to display
+    if (has_status == 0)
     {
-        write(STDOUT_FILENO, PROMPT, sizeof(PROMPT) - 1); // Display the prompt without the null terminator
+        write(STDOUT_FILENO, PROMPT, sizeof(PROMPT) - 1);
     }
-    
     else if (WIFEXITED(status))
     {
-        length = sprintf(message, "enseash [exit:%d] %% ",
-                         WEXITSTATUS(status)); // Format the exit status message
+        length = sprintf(message, "enseash [exit:%d |%ld ms] %% ",
+                         WEXITSTATUS(status), elapsed_ms);
 
-        write(STDOUT_FILENO, message, length); // Display the exit status message
+        write(STDOUT_FILENO, message, length);
     }
     else if (WIFSIGNALED(status))
     {
-        length = sprintf(message, "enseash [sign:%d] %% ",
-                         WTERMSIG(status)); // Format the signal termination message
+        length = sprintf(message, "enseash [sign:%d |%ld ms] %% ",
+                         WTERMSIG(status), elapsed_ms);
 
-        write(STDOUT_FILENO, message, length); // Display the signal termination message
+        write(STDOUT_FILENO, message, length);
     }
 }
 
@@ -95,6 +97,18 @@ static int parse_arguments(char *buffer, char *args[])
     return argc;
 }
 
+
+
+long get_elapsed_ms(struct timespec start, struct timespec end)
+{
+    return (end.tv_sec - start.tv_sec) * MS_PER_SECOND
+         + (end.tv_nsec - start.tv_nsec) / NS_PER_MS;
+}
+
+
+
+
+
 int main()
 {
     char buffer[BUFSIZE];
@@ -102,12 +116,14 @@ int main()
     pid_t pid;
     int status = 0;
     int has_status = 0;
+    long elapsed_ms = 0;
+    struct timespec start_time, end_time;
 
     print_wlcm(); //print the welcome message
 
     while (1) //infinite loop to read commands from the user
     {
-        print_prompt(status, has_status); // Display the prompt with the exit status if available
+        print_prompt(status, has_status, elapsed_ms);; // Display the prompt with the exit status if available
 
         ret = read(STDIN_FILENO, buffer, BUFSIZE - 1);
 
@@ -146,6 +162,10 @@ int main()
         {
             continue;
         }
+        
+        
+        clock_gettime(CLOCK_MONOTONIC, &start_time); // start timer before forking
+
 
         pid = fork(); //create a new process to execute the command entered by the user
 
@@ -160,17 +180,24 @@ int main()
             exit(EXIT_FAILURE);
 
         }
-        else
-    {
-        if (wait(&status) != -1)
-        {
-            has_status = 1;
-        }
+        
+
         else
         {
-            perror("wait");
+            if (wait(&status) != -1)
+            {
+                clock_gettime(CLOCK_MONOTONIC, &end_time);
+
+                elapsed_ms = get_elapsed_ms(start_time, end_time);
+
+                has_status = 1;
+            }
+            else
+            {
+                perror("wait");
+            }
         }
-    }
+
     }
     print_bye(); //print the goodbye message
     return 0;
