@@ -107,3 +107,25 @@ We ran `cat` inside EnseaSH and used a second terminal to find its PID and send 
 The shell displayed `[sign:9]` and returned to the prompt.
 
 ![Signal test](screenshots/q4_signal_test.png)
+## Question 6 — Commands with arguments
+
+File: `arguments_q6.c`
+
+We use `parse_arguments()` to split the input buffer at spaces and tabs. Each argument is referenced by a pointer in an array terminated by `NULL`. We replace `execlp()` with `execvp()` to execute commands with a variable number of arguments.
+
+The execution time measurement from Question 5 is integrated into the prompt. The parent measures the elapsed time using `clock_gettime()` before `fork()` and after `wait()`.
+
+```bash
+gcc -Wall -Wextra arguments_q6.c -o enseash
+./enseash
+```
+
+### Tests
+
+The detailed file listing is displayed correctly, and the prompt shows a successful exit status and an execution time of 2 ms.
+
+![Q6 — Detailed listing and execution time](screenshots/q6_listing_test.png)
+
+The command `hostname -i` returns `127.0.1.1` in our WSL environment, confirming that the `-i` argument is passed correctly.
+
+![Q6 — hostname with an argument](screenshots/q6_hostname_test.png)
