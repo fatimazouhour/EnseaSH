@@ -107,6 +107,26 @@ We ran `cat` inside EnseaSH and used a second terminal to find its PID and send 
 The shell displayed `[sign:9]` and returned to the prompt.
 
 ![Signal test](screenshots/q4_signal_test.png)
+
+## Question 5 — Execution time
+
+File: `execution_time_q5.c`
+
+- **Measurement:** we call `clock_gettime(CLOCK_MONOTONIC, ...)` just before `fork()` and just after `wait()`. `wait()` only returns when the child has finished, so the interval covers the whole command. `CLOCK_MONOTONIC` never jumps backwards, unlike the system date.
+- **Calculation:** each reading is a `struct timespec` with `tv_sec` (seconds) and `tv_nsec` (nanoseconds). `get_elapsed_ms()` converts the difference to milliseconds: seconds × `MS_PER_SECOND` (1000) + nanoseconds ÷ `NS_PER_MS` (1 000 000). Example: from 2.9 s to 3.1 s gives 1 × 1000 + (−800) = 200 ms.
+- **Display:** `print_prompt()` shows the duration next to the status: `enseash [exit:0|10ms] %`.
+
+```bash
+gcc -Wall -Wextra execution_time_q5.c -o enseash
+./enseash
+```
+
+### Tests
+
+`date` takes a few milliseconds. We ran `cat`, waited a few seconds and pressed Ctrl+D: the prompt showed a duration matching the waiting time.
+
+![Q5 — Execution time](screenshots/q5_execution_time.png)
+
 ## Question 6 — Commands with arguments
 
 File: `arguments_q6.c`
@@ -129,3 +149,27 @@ The detailed file listing is displayed correctly, and the prompt shows a success
 The command `hostname -i` returns `127.0.1.1` in our WSL environment, confirming that the `-i` argument is passed correctly.
 
 ![Q6 — hostname with an argument](screenshots/q6_hostname_test.png)
+
+## Question 7 — Redirections with `<` and `>`
+
+File: `redirections_q7.c`
+
+Every process has three file descriptors: `0` (stdin), `1` (stdout) and `2` (stderr). A command like `ls` writes to descriptor 1 without knowing where it leads. `apply_redirections()` is called in the child, just before `execvp()`, and for each `<` or `>`:
+
+- **`open()`** opens the file and returns a new descriptor (e.g. 3). For `>`: `O_WRONLY | O_CREAT | O_TRUNC` (write, create if missing, empty if it exists) with permissions `rw-r--r--`. For `<`: `O_RDONLY`.
+- **`dup2(fd, target)`** makes stdout (or stdin) point to the same file as `fd`.
+- **`close(fd)`** removes the extra descriptor.
+- **`args[i] = NULL`** cuts the argument list at the operator, so `execvp()` does not pass `>`, `<` or the file name to the command.
+
+This is done in the child so that only the command is redirected; the shell keeps printing its prompt on the screen. Descriptors stay open across `exec`, so the new program starts already redirected.
+
+```bash
+gcc -Wall -Wextra redirections_q7.c -o enseash
+./enseash
+```
+
+### Tests
+
+`ls > filelist.txt` prints nothing because the output goes into the file. `cat filelist.txt` shows the list, and `wc -l < filelist.txt` counts its lines by reading the file instead of the keyboard.
+
+![Q7 — Redirections](screenshots/q7_redirection_testfull.png)
